@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronograma de Servicios - DNP</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Estilos personalizados -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Contenedor Principal -->
+    <div class="p-6 md:p-12 max-w-4xl mx-auto relative">
+        <!-- Botón de estado de bloqueo -->
+        <button id="lock-status-btn" class="absolute top-6 right-6 p-2 rounded-full bg-gray-800 hover:bg-gray-700 transition duration-200 shadow-lg border border-gray-700 z-10">
+            <!-- Icono cargado por JS -->
+        </button>
+
+        <!-- Encabezado -->
+        <div class="mb-12 text-center">
+            <h2 class="text-xl font-light tracking-widest text-gray-400 uppercase">CRONOGRAMA</h2>
+            <h1 class="main-title text-white">MENSUAL</h1>
+            <p id="auth-status" class="text-sm text-gray-500 mt-2 hidden">Cargando autenticación...</p>
+        </div>
+
+        <!-- Botón de agregar -->
+        <div class="flex justify-center mb-8">
+            <button id="add-event-btn"
+                    class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold py-3 px-6 rounded-full shadow-xl transition duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-amber-500 focus:ring-opacity-50 hidden">
+                + Agregar Nuevo Servicio
+            </button>
+        </div>
+
+        <!-- Indicador de carga -->
+        <div id="loading-indicator" class="text-center text-amber-500 mt-8">Cargando cronograma...</div>
+
+        <!-- Lista de cronograma -->
+        <div id="schedule-list" class="space-y-6"></div>
+    </div>
+
+    <!-- Modal de Evento -->
+    <div id="event-modal" class="fixed inset-0 bg-gray-900 bg-opacity-80 backdrop-blur-sm hidden flex items-center justify-center p-4 z-40">
+        <div class="bg-gray-800 rounded-2xl w-full max-w-md p-6 shadow-2xl border border-gray-700">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
+                <h3 id="modal-title" class="text-2xl font-bold text-white">Agregar Nuevo Servicio</h3>
+                <button type="button" id="close-modal-btn" class="text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+            </div>
+            <form id="event-form" class="space-y-4">
+                <!-- Nombre del Servicio -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300">Nombre del Servicio/Tarea:</label>
+                    <div class="flex space-x-2 mt-1">
+                        <select id="serviceName" name="serviceName" required
+                                class="block w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-amber-500 focus:border-amber-500">
+                            <option value="" disabled selected>Cargando servicios...</option>
+                        </select>
+                        <button type="button" id="open-service-name-modal-btn"
+                                class="flex-shrink-0 bg-gray-600 hover:bg-gray-700 text-white font-bold w-10 h-10 rounded-lg flex items-center justify-center text-xl leading-none transition duration-150"
+                                title="Administrar nombres de servicio">+</button>
+                    </div>
+                </div>
+
+                <!-- Fecha del Servicio -->
+                <div>
+                    <label for="serviceDate" class="block text-sm font-medium text-gray-300">Fecha del Servicio:</label>
+                    <input type="date" id="serviceDate" name="serviceDate" required
+                           class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-amber-500 focus:border-amber-500">
+                </div>
+
+                <!-- Persona Asignada -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300">Persona(s) Asignada(s):</label>
+                    <div class="flex space-x-2 mt-1">
+                        <select id="assignedPerson" name="assignedPerson" required
+                                class="block w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-amber-500 focus:border-amber-500">
+                            <option value="" disabled selected>Cargando personal...</option>
+                        </select>
+                        <button type="button" id="open-personnel-modal-btn"
+                                class="flex-shrink-0 bg-gray-600 hover:bg-gray-700 text-white font-bold w-10 h-10 rounded-lg flex items-center justify-center text-xl leading-none transition duration-150"
+                                title="Agregar nueva persona">+</button>
+                    </div>
+                </div>
+
+                <!-- Descripción -->
+                <div>
+                    <label for="serviceDescription" class="block text-sm font-medium text-gray-300">Descripción (Opcional):</label>
+                    <textarea id="serviceDescription" name="serviceDescription" rows="2"
+                              class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+                </div>
+
+                <!-- Botones -->
+                <div class="flex justify-between pt-4">
+                    <button type="button" id="delete-event-btn"
+                            class="py-2 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg hidden">
+                        Eliminar
+                    </button>
+                    <button type="submit"
+                            class="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold rounded-lg ml-auto">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Personal -->
+    <div id="personnel-modal" class="fixed inset-0 bg-gray-900 bg-opacity-80 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl border border-gray-700">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
+                <h3 class="text-xl font-bold text-white">Agregar Persona</h3>
+                <button type="button" id="close-personnel-modal-btn" class="text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+            </div>
+            <form id="personnel-form" class="space-y-4">
+                <div>
+                    <label for="personnelName" class="block text-sm font-medium text-gray-300">Nombre:</label>
+                    <input type="text" id="personnelName" name="personnelName" required
+                           class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-amber-500 focus:border-amber-500">
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit"
+                            class="py-2 px-4 bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold rounded-lg">
+                        Añadir
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Nombres de Servicio -->
+    <div id="service-name-modal" class="fixed inset-0 bg-gray-900 bg-opacity-80 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-gray-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl border border-gray-700">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
+                <h3 class="text-xl font-bold text-white">Administrar Nombres de Servicio</h3>
+                <button type="button" id="close-service-name-modal-btn" class="text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+            </div>
+
+            <form id="service-name-form" class="space-y-4 mb-6 border-b border-gray-700 pb-4">
+                <p class="text-sm text-gray-400">Agrega un nuevo nombre de servicio a la lista:</p>
+                <div class="flex space-x-2">
+                    <input type="text" id="serviceNameInput" name="serviceNameInput" required placeholder="Ej: Mantenimiento Preventivo"
+                           class="flex-1 bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-amber-500 focus:border-amber-500">
+                    <button type="submit"
+                            class="flex-shrink-0 py-2 px-4 bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold rounded-lg">
+                        Añadir
+                    </button>
+                </div>
+            </form>
+
+            <div class="max-h-60 overflow-y-auto">
+                <p class="text-sm font-bold text-gray-300 mb-2">Servicios Guardados:</p>
+                <div id="service-name-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Autenticación -->
+    <div id="auth-modal" class="fixed inset-0 bg-black bg-opacity-90 backdrop-blur-md hidden flex items-center justify-center p-4 z-[60]">
+        <div class="bg-gray-900 rounded-2xl w-full max-w-xs p-8 shadow-2xl border border-gray-700 text-center relative">
+            <button type="button" id="close-auth-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-white text-2xl">&times;</button>
+
+            <div class="mb-6">
+                <div class="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-white">Acceso Restringido</h3>
+                <p class="text-sm text-gray-400 mt-2">Ingresa la clave de administrador para editar.</p>
+            </div>
+
+            <form id="auth-form" class="space-y-4">
+                <input type="password" id="auth-password"
+                       placeholder="Clave (admin)"
+                       class="block w-full bg-gray-800 border border-gray-700 rounded-lg p-3 text-white text-center focus:ring-amber-500 focus:border-amber-500 tracking-widest placeholder-gray-600">
+
+                <p id="auth-error" class="text-red-500 text-xs font-bold hidden">Clave incorrecta</p>
+
+                <button type="submit"
+                        class="w-full py-2 px-4 bg-white hover:bg-gray-200 text-gray-900 font-bold rounded-lg transition duration-150">
+                    Ingresar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script principal -->
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
